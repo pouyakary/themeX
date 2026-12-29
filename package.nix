@@ -1,9 +1,21 @@
 {
   lib,
   buildGoModule,
+  fetchurl,
   version ? "unstable",
+  # A VS Code release to check color keys against, instead of the checked-in list.
+  vscodeVersion ? null,
+  vscodeColorsHash ? lib.fakeHash,
 }:
 
+let
+  vscodeColors = fetchurl {
+    # With the version in the name, a stale hash fails instead of reusing the old file.
+    name = "vscode-${vscodeVersion}-known-variables.json";
+    url = "https://raw.githubusercontent.com/microsoft/vscode/${vscodeVersion}/build/lib/stylelint/vscode-known-variables.json";
+    hash = vscodeColorsHash;
+  };
+in
 buildGoModule {
   pname = "themex";
   inherit version;
@@ -12,23 +24,25 @@ buildGoModule {
     root = ./.;
     fileset = lib.fileset.unions [
       ./go.mod
-      ./src
+      ./cmd
+      ./internal
+      ./schemas # for the tests
     ];
   };
 
   # themeX only uses the standard library.
   vendorHash = null;
 
-  subPackages = [ "src" ];
+  preBuild = lib.optionalString (vscodeVersion != null) ''
+    (cd internal/adapter/vscode && go run gen_known_colors.go ${vscodeVersion} ${vscodeColors})
+  '';
+
   env.CGO_ENABLED = 0;
   ldflags = [
     "-s"
     "-w"
     "-X main.version=${version}"
   ];
-
-  # Go names the binary after its directory.
-  postInstall = "mv $out/bin/src $out/bin/themex";
 
   meta = {
     description = "Universal definition for editor and desktop color themes";

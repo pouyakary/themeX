@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "themeX theme.yml",
+  "type": "object",
+  "required": ["version", "author", "description", "themes"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "The format of this file. With it, themeX treats unknown keys and invalid colors as errors.",
+      "const": "themex/theme/v1"
+    },
+    "version": { "description": "Theme version.", "$ref": "#/definitions/text" },
+    "author": { "description": "Author name.", "$ref": "#/definitions/text" },
+    "description": { "description": "Theme description.", "$ref": "#/definitions/text" },
+    "colorSpaceName": { "description": "Accepted for existing themes, but not used.", "$ref": "#/definitions/text" },
+    "name": { "description": "Extension id. Defaults to the folder name.", "$ref": "#/definitions/text" },
+    "publisher": { "description": "VS Code Marketplace publisher.", "$ref": "#/definitions/text" },
+    "repository": { "description": "URL of the repository.", "$ref": "#/definitions/text" },
+    "title": { "description": "Display name. Defaults to the folder name.", "$ref": "#/definitions/text" },
+    "id": { "description": "Prefix of the Plasma global theme ids, such as org.example.mytheme.", "$ref": "#/definitions/text" },
+    "license": { "description": "License, such as GPL-3.0-or-later.", "$ref": "#/definitions/text" },
+    "themes": {
+      "description": "One entry per variant.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/theme" }
+    },
+    "rules": { "$ref": "#/definitions/rules" }
+  },
+  "definitions": {
+    "text": {
+      "$comment": "themeX reads unquoted numbers as text, but editors do not.",
+      "type": ["string", "number"]
+    },
+    "flag": { "enum": [true, false, "yes", "no", "on", "off"] },
+    "hexColor": {
+      "description": "A hex color: RRGGBB or RRGGBBAA, with or without #. Put quotes around it when it starts with #.",
+      "$comment": "Colors such as 888888 are numbers to an editor, which the pattern does not apply to.",
+      "type": ["string", "number"],
+      "pattern": "^#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+    },
+    "color": {
+      "description": "A hex color, or the .name of one in the variant's colors.",
+      "type": ["string", "number"],
+      "pattern": "^(#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|\\..+)$"
+    },
+    "mode": {
+      "type": "string",
+      "pattern": "^([lL][iI][gG][hH][tT]|[dD][aA][rR][kK])$",
+      "examples": ["light", "dark"]
+    },
+    "theme": {
+      "type": "object",
+      "required": ["name", "settings"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "Display name, different for each variant.", "$ref": "#/definitions/text" },
+        "uuid": { "$ref": "#/definitions/uuid" },
+        "baseColor": { "description": "light or dark.", "$ref": "#/definitions/mode" },
+        "style": { "description": "Older name for baseColor.", "$ref": "#/definitions/mode" },
+        "colors": { "$ref": "#/definitions/colors" },
+        "settings": {
+          "allOf": [{ "$ref": "#/definitions/settings" }],
+          "required": ["background", "foreground"]
+        },
+        "interface": { "$ref": "#/definitions/interface" }
+      }
+    },
+    "uuid": {
+      "description": "Unique identifier. VS Code remembers the selected theme by it, so keep it the same between releases.",
+      "type": "string"
+    },
+    "colors": {
+      "description": "Named colors, which the rest of the variant and the rules refer to as .name. Obsidian and Plasma expect red, green, blue, pink and orange.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/hexColor" }
+    },
+    "settings": {
+      "description": "Colors of the editor.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": { "description": "Editor background.", "$ref": "#/definitions/color" },
+        "foreground": { "description": "Default text color.", "$ref": "#/definitions/color" },
+        "caret": { "description": "Cursor.", "$ref": "#/definitions/color" },
+        "invisibles": { "description": "Whitespace markers.", "$ref": "#/definitions/color" },
+        "lineHighlight": { "description": "Current line.", "$ref": "#/definitions/color" },
+        "selection": { "description": "Selection background.", "$ref": "#/definitions/color" },
+        "comment": { "description": "Default color for comments.", "$ref": "#/definitions/color" }
+      }
+    },
+    "interface": {
+      "description": "Colors of the window around the editor. What is left out falls back to an editor setting or a named color.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window": {
+          "description": "Sidebars, windows, toolbars and titles.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": { "$ref": "#/definitions/color" },
+            "raised": { "$ref": "#/definitions/color" },
+            "border": { "$ref": "#/definitions/color" },
+            "text": { "$ref": "#/definitions/color" },
+            "mutedText": { "$ref": "#/definitions/color" }
+          }
+        },
+        "highlight": {
+          "description": "Hovered and selected files, and ribbon icons.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": { "$ref": "#/definitions/color" },
+            "text": { "$ref": "#/definitions/color" }
+          }
+        },
+        "statusBar": {
+          "description": "Status bar.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": { "$ref": "#/definitions/color" },
+            "text": { "$ref": "#/definitions/color" }
+          }
+        },
+        "navigation": {
+          "description": "Folder names and the active tab.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "folder": { "$ref": "#/definitions/color" },
+            "activeTab": { "$ref": "#/definitions/color" }
+          }
+        }
+      }
+    },
+    "rules": {
+      "description": "Syntax colors, shared by every variant.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "color"],
+        "anyOf": [{ "required": ["scope"] }, { "required": ["scopes"] }],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "description": "Display name.", "$ref": "#/definitions/text" },
+          "scope": { "description": "A TextMate scope, or several with commas between them.", "type": "string" },
+          "scopes": {
+            "description": "TextMate scopes, in place of scope.",
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "color": { "$ref": "#/definitions/color" },
+          "bold": { "$ref": "#/definitions/flag" },
+          "italic": { "$ref": "#/definitions/flag" },
+          "underline": { "$ref": "#/definitions/flag" }
+        }
+      }
+    }
+  }
+}

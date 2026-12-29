@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sample Author"
+            }
+        ],
+        "Description": "Breeze with the Sample palette",
+        "Id": "org.themex.sample.light.desktop",
+        "License": "MIT",
+        "Name": "Sample Light"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,6 +1,6 @@
 BINARY   := themex
 DIST     := dist
-SRC      := ./src
+SRC      := ./cmd/themex
 
 PREFIX   ?= /usr/local
 BINDIR   ?= $(PREFIX)/bin
@@ -8,14 +8,21 @@ BINDIR   ?= $(PREFIX)/bin
 GO       ?= go
 # Packagers without git history pass VERSION in.
 VERSION  ?= $(patsubst v%,%,$(shell git describe --tags --always --dirty 2>/dev/null || echo dev))
+# Set to a VS Code release to check color keys against it, not the checked-in list.
+VSCODE_VERSION ?= 1.151.1
 LDFLAGS  := -s -w -X main.version=$(VERSION)
 
-.PHONY: all build install uninstall clean test fmt vet run help
+.PHONY: all build known-colors install uninstall clean test fmt vet run help
 
 all: build
 
+## Rewrite the list of VS Code color keys, e.g. `make known-colors VSCODE_VERSION=1.151.1`
+known-colors:
+	@test -n "$(VSCODE_VERSION)" || { echo "set VSCODE_VERSION to a VS Code release"; exit 1; }
+	cd internal/adapter/vscode && $(GO) run gen_known_colors.go $(VSCODE_VERSION)
+
 ## Build the binary into dist/
-build:
+build: $(if $(VSCODE_VERSION),known-colors)
 	@mkdir -p $(DIST)
 	$(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(DIST)/$(BINARY) $(SRC)
 	@echo "built $(DIST)/$(BINARY)"
@@ -37,11 +44,11 @@ test:
 
 ## Run go vet
 vet:
-	$(GO) vet $(SRC)
+	$(GO) vet ./...
 
 ## Format all sources
 fmt:
-	gofmt -w $(SRC)
+	gofmt -w cmd internal
 
 ## Build and run with the given args, e.g. `make run ARGS="test"`
 run: build
@@ -52,5 +59,5 @@ clean:
 	rm -rf $(DIST)
 
 help:
-	@echo "Targets: build install uninstall test vet fmt run clean"
+	@echo "Targets: build known-colors install uninstall test vet fmt run clean"
 	@echo "  PREFIX=$(PREFIX)  (override: make install PREFIX=\$$HOME/.local)"

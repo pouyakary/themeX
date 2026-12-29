@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sample Author"
+            }
+        ],
+        "Description": "Breeze with the Sample palette",
+        "Id": "org.themex.sample.bare-dark.desktop",
+        "License": "MIT",
+        "Name": "Sample Bare Dark"
+    },
+    "X-Plasma-APIVersion": "2"
+}

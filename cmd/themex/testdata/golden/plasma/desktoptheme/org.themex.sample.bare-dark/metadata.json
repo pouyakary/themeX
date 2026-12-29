@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sample Author"
+            }
+        ],
+        "Description": "Breeze with the Sample palette",
+        "Id": "org.themex.sample.bare-dark",
+        "License": "MIT",
+        "Name": "Sample Bare Dark",
+        "Version": "1.2.3"
+    },
+    "X-Plasma-API": "5.0"
+}

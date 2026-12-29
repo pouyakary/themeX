@@ -16,7 +16,7 @@
     {
       packages = forAllSystems (pkgs: {
         default = pkgs.callPackage ./package.nix {
-          version = self.shortRev or "dirty";
+          version = self.shortRev or self.dirtyShortRev or "dev";
         };
       });
 
