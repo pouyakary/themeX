@@ -24,6 +24,7 @@ buildGoModule {
   ldflags = [
     "-s"
     "-w"
+    "-X main.version=${version}"
   ];
 
   # Go names the binary after its directory.

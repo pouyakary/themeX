@@ -17,6 +17,9 @@ const (
 	colorReset   = "\033[0m"
 )
 
+// version is set at build time through -ldflags.
+var version = "dev"
+
 func main() {
 	args := os.Args[1:]
 
@@ -30,6 +33,10 @@ func main() {
 	case 1:
 		if strings.EqualFold(args[0], "test") {
 			os.Exit(runTest())
+		}
+		if args[0] == "--version" {
+			fmt.Println("themex " + version)
+			return
 		}
 		if strings.HasSuffix(strings.ToLower(args[0]), ".themex") {
 			os.Exit(build(args[0]))

@@ -43,6 +43,17 @@ That installs `themex` to `/usr/local/bin/themex`. To install elsewhere:
 make install PREFIX=$HOME/.local      # no sudo needed
 ```
 
+### With Homebrew
+
+On macOS or Linux, this builds the latest `master` from source:
+
+```bash
+brew tap khashayardanesh/themex https://github.com/KhashayarDanesh/themeX.git
+brew install --HEAD khashayardanesh/themex/themex
+```
+
+Update it later with `brew upgrade --fetch-HEAD khashayardanesh/themex/themex`.
+
 ### With Nix
 
 From a clone of the repository:
@@ -61,7 +72,7 @@ pkgs.callPackage ./path/to/themeX/package.nix { }
 
 ### Requirements
 
-- Go ≥ 1.23.5 (build time only; Nix provides it).
+- Go ≥ 1.23.5 (build time only; Homebrew and Nix provide it).
 - Nothing at runtime. The binary is fully static.
 
 ## Creating a theme project
@@ -312,6 +323,7 @@ anything. Useful for CI. Returns `0` on success, `1` on error.
 themex                   Build the .themex folder in the current directory.
 themex <dir>.themex      Build the given folder.
 themex test              Validate the project in the current directory.
+themex --version         Print the version.
 ```
 
 Anything else prints the help banner.
@@ -326,6 +338,11 @@ make fmt       # gofmt -w ./src
 make clean     # rm -rf dist
 make run ARGS="test"
 ```
+
+### Versions
+
+Releases are git tags such as `v2.0.0`. `make` takes the version from the
+latest tag; without git history, pass it in with `make VERSION=2.0.0`.
 
 ## Project layout
 

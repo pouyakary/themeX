@@ -6,7 +6,9 @@ PREFIX   ?= /usr/local
 BINDIR   ?= $(PREFIX)/bin
 
 GO       ?= go
-LDFLAGS  := -s -w
+# Packagers without git history pass VERSION in.
+VERSION  ?= $(patsubst v%,%,$(shell git describe --tags --always --dirty 2>/dev/null || echo dev))
+LDFLAGS  := -s -w -X main.version=$(VERSION)
 
 .PHONY: all build install uninstall clean test fmt vet run help
 
