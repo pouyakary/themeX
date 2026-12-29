@@ -3,7 +3,7 @@ class Themex < Formula
   homepage "https://github.com/KhashayarDanesh/themeX"
   license "Apache-2.0"
   # There are no tagged releases yet, so this installs with --HEAD only.
-  head "https://github.com/KhashayarDanesh/themeX.git", branch: "master"
+  head "https://github.com/KhashayarDanesh/themeX.git", branch: "return-of-adapters"
 
   depends_on "go" => :build
 
