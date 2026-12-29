@@ -12,9 +12,11 @@ import (
 )
 
 // Adapters only know the resolved theme: never where it came from, nor each
-// other. themex and encoding are generic, so they know nothing of the rest.
+// other. themex and encoding are generic, so they know nothing of the rest, and
+// config does not know any target.
 func TestImports(t *testing.T) {
 	checkImports(t, ".", "themex/internal/themex", "themex/internal/adapter", "themex/internal/encoding")
+	checkImports(t, "../config", "themex/internal/themex", "themex/internal/adapter", "themex/internal/encoding")
 	checkImports(t, "../themex")
 	checkImports(t, "../encoding")
 }

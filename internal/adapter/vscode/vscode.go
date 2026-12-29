@@ -12,16 +12,11 @@ import (
 	"themex/internal/themex"
 )
 
-//go:generate go run gen_known_colors.go 1.151.1
-
 // unset, in place of a native color, leaves the choice to VS Code.
 const unset = "default"
 
 // The oldest VS Code the extension can be installed in.
 const minVersion = "1.60.0"
-
-// ColorID is VS Code's own name for a color, such as sideBar.background.
-type ColorID string
 
 type Adapter struct{}
 
@@ -32,11 +27,11 @@ func (Adapter) About() string {
 }
 
 type colorTheme struct {
-	Schema      string                   `json:"$schema,omitempty"`
-	Name        string                   `json:"name"`
-	Type        themex.Mode              `json:"type"`
-	Colors      map[ColorID]themex.Color `json:"colors"`
-	TokenColors []tokenColor             `json:"tokenColors"`
+	Schema      string                  `json:"$schema,omitempty"`
+	Name        string                  `json:"name"`
+	Type        themex.Mode             `json:"type"`
+	Colors      map[string]themex.Color `json:"colors"`
+	TokenColors []tokenColor            `json:"tokenColors"`
 }
 
 type tokenColor struct {
@@ -114,13 +109,12 @@ func (Adapter) Build(t *adapter.Theme) (adapter.Result, error) {
 			return result, fmt.Errorf("theme %q: %w", v.Name, err)
 		}
 		for key, color := range native {
-			id := ColorID(key)
 			if color.IsSet() {
-				theme.Colors[id] = color
+				theme.Colors[key] = color
 			} else {
-				delete(theme.Colors, id)
+				delete(theme.Colors, key)
 			}
-			if !isKnownColor(id) {
+			if !isKnownColor(key) {
 				unknown[key] = true
 			}
 		}
@@ -185,17 +179,17 @@ func buildColorTheme(v *themex.Variant) colorTheme {
 		Schema:      "vscode://schemas/color-theme",
 		Name:        v.Name,
 		Type:        v.Mode,
-		Colors:      map[ColorID]themex.Color{},
+		Colors:      map[string]themex.Color{},
 		TokenColors: []tokenColor{},
 	}
 
-	for key, name := range map[ColorID]themex.ColorName{
-		EditorBackground:              themex.Background,
-		EditorForeground:              themex.Foreground,
-		EditorCursorForeground:        themex.Caret,
-		EditorWhitespaceForeground:    themex.Invisibles,
-		EditorLineHighlightBackground: themex.LineHighlight,
-		EditorSelectionBackground:     themex.Selection,
+	for key, name := range map[string]themex.ColorName{
+		"editor.background":              themex.Background,
+		"editor.foreground":              themex.Foreground,
+		"editorCursor.foreground":        themex.Caret,
+		"editorWhitespace.foreground":    themex.Invisibles,
+		"editor.lineHighlightBackground": themex.LineHighlight,
+		"editor.selectionBackground":     themex.Selection,
 	} {
 		if color := v.Editor[name]; color.IsSet() {
 			theme.Colors[key] = color
@@ -267,9 +261,4 @@ func uiTheme(v *themex.Variant) string {
 // Same slugification as the original TypeScript (lowercase, spaces removed).
 func fileName(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, " ", ""))
-}
-
-func isKnownColor(id ColorID) bool {
-	_, known := slices.BinarySearch(knownColors, id)
-	return known
 }

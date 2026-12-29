@@ -102,7 +102,7 @@ func buildColors(shared, dark map[string]any) ([]map[string]string, error) {
 	return colors, nil
 }
 
-func TestDefaults(t *testing.T) {
+func TestColorPrecedence(t *testing.T) {
 	colors, err := buildColors(
 		map[string]any{"vscode": map[string]any{
 			"schema": rolesV1,
@@ -158,15 +158,34 @@ func TestOverlayErrors(t *testing.T) {
 	}
 }
 
+func TestKnownColors(t *testing.T) {
+	files, err := knownColorsFile.ReadDir("known_colors")
+	if err != nil || len(files) != 1 {
+		t.Errorf("want one list, got %v, %v", files, err)
+	}
+	for key, want := range map[string]bool{
+		"focusBorder":        true,
+		"sideBar.background": true,
+		"sidebar.background": false,
+		"sideBar-background": false,
+	} {
+		if isKnownColor(key) != want {
+			t.Errorf("%s: known is %v", key, !want)
+		}
+	}
+}
+
 func TestDefaultKeys(t *testing.T) {
-	seen := map[ColorID]bool{}
+	seen := map[string]bool{}
 	for _, d := range defaults {
 		for _, key := range d.keys {
 			if seen[key] {
 				t.Errorf("%s has two defaults", key)
 			}
 			seen[key] = true
-			if !isKnownColor(key) && !strings.HasPrefix(string(key), "gitDecoration.") { // see defaults.go
+			// These come from the built-in Git extension, and are not in the list of
+			// every release.
+			if !isKnownColor(key) && !strings.HasPrefix(key, "gitDecoration.") {
 				t.Errorf("%s is not a VS Code color", key)
 			}
 		}

@@ -18,8 +18,7 @@ editor actually wants.
 This is the **second-generation** implementation. The original was a Node /
 TypeScript project. This one is a **single static Go binary** with **zero
 runtime dependencies** and **zero build dependencies** (just the Go standard
-library). It targets **Visual Studio Code**, **Obsidian** and **KDE Plasma**;
-targets are adapters compiled into the binary, not plugins.
+library). It targets **Visual Studio Code**, **Obsidian** and **KDE Plasma**.
 
 ## How to get it
 
@@ -49,7 +48,8 @@ brew install --HEAD khashayardanesh/themex/themex
 
 Update it later with `brew upgrade --fetch-HEAD khashayardanesh/themex/themex`.
 
-### With Nix
+<details>
+<summary><b>With Nix</b></summary>
 
 From a clone of the repository:
 
@@ -65,6 +65,8 @@ Without flakes, use the derivation in `package.nix` directly:
 pkgs.callPackage ./path/to/themeX/package.nix { }
 ```
 
+</details>
+
 ### Requirements
 
 - Go ≥ 1.23.5 (build time only; Homebrew and Nix provide it).
@@ -78,18 +80,18 @@ A themeX project is **just a folder ending in `.themex`**:
 my-theme.themex/
 ├── theme.yml      # the theme definition (required)
 ├── project.yml    # extension metadata   (optional)
-└── overlays/      # what only one target needs (optional)
+└── overlays/      # settings for one target (optional)
 ```
 
-There is no `themex init` in this version — just create the folder and files
-yourself:
+To start one:
 
 ```bash
-mkdir my-theme.themex
-cd my-theme.themex
-$EDITOR theme.yml
-$EDITOR project.yml
+themex init my-theme
 ```
+
+This creates `my-theme.themex/theme.yml` with a dark and a light variant, ready to build
+and edit. Inside an empty `.themex` folder, run `themex init` without a name. It never
+replaces an existing `theme.yml`.
 
 ## `theme.yml`
 
@@ -194,8 +196,8 @@ rules:
 
 **`interface`** (optional, per theme)
 
-Colors for the window around the editor. Anything left out falls back to an editor
-setting or a named color (see `palette` in `internal/themex/resolve.go`). Obsidian and
+Colors for the window around the editor. Anything left out follows the editor or the rest
+of the window (see `palette` in `internal/themex/resolve.go`). Obsidian and
 Plasma also expect `red`, `green`, `blue`, `pink` and `orange` in `colors`.
 
 | Category | Keys | Used for |
@@ -221,10 +223,9 @@ At least one of `scope` or `scopes` must be present on every rule.
 
 ## Project metadata
 
-Optional. Supplies the metadata wrapped around your theme: the VS Code
-**extension** manifest, and the names used by Obsidian and Plasma. Write these
-keys at the top level of `theme.yml`, or in a `project.yml` next to it. If a key
-is in both, `project.yml` wins.
+Optional. Used for the VS Code extension manifest and the Obsidian and Plasma theme
+names. Put these keys at the top level of `theme.yml` or in a `project.yml` next to
+it. If a key is in both, `project.yml` wins.
 
 ```yaml
 name: my-theme                          # extension id (defaults to folder name)
@@ -232,22 +233,19 @@ publisher: your-publisher-id            # VS Code marketplace publisher
 repository: https://github.com/you/my-theme
 title: My Theme                         # display name (defaults to folder name)
 id: org.example.mytheme                 # Plasma global theme id prefix
-license: GPL-3.0-or-later               # recorded in the output of every builder
+license: GPL-3.0-or-later               # included in every target's output
 ```
-
-Skip them entirely if the defaults are fine.
 
 ## Overlays
 
-`theme.yml` holds what every target shares. What only one target needs goes in an
-overlay, next to it:
+`theme.yml` is shared by every target. Settings for a single target go in an overlay:
 
 ```
 my-theme.themex/
 ├── theme.yml
 └── overlays/
     ├── vscode.yml        # also: obsidian.yml, plasma.yml
-    └── vscode/           # files copied into builds/vscode/ as they are
+    └── vscode/           # copied as is into builds/vscode/
         └── icon.png
 ```
 
@@ -268,7 +266,7 @@ themes:
     settings:                      # or any other key from theme.yml
       caret: .red
     native:                        # for this variant only
-      activityBar.background: "171717"
+      activityBar.background: "252526"
 
 rules:                             # added after the ones in theme.yml
   - name: Decorators
@@ -276,12 +274,12 @@ rules:                             # added after the ones in theme.yml
     color: .pink
 ```
 
-Every field but `schema` is optional. Besides the target's own keys, an overlay can
-change anything in `theme.yml`: sections are merged by key, `themes` are matched by
-`name`, `rules` are added, and any other value is replaced.
+Only `schema` is required. An overlay can also change anything in `theme.yml`: sections
+are merged by key, `themes` are matched by `name`, `rules` are added, and any other
+value is replaced.
 
-The most specific value wins: `native` of a variant, then the shared `native`, then
-what themeX derives from the theme.
+A variant's `native` wins over the shared `native`, which wins over the colors themeX
+derives from the theme.
 
 | Target | Keys in `native` | `manifest` changes |
 |--------|------------------|--------------------|
@@ -292,24 +290,23 @@ what themeX derives from the theme.
 `id` and `label` are for VS Code only. It remembers the selected theme by `id`,
 which defaults to the `uuid`, so keep it the same between releases.
 
-Color IDs that VS Code does not know give a warning, not an error, as extensions
-have their own.
+Unknown color IDs only give a warning, because extensions can define their own.
 
 ### VS Code roles
 
-themeX derives VS Code's window colors from `interface` and the named colors. To
-change a group of them at once, set its role in `overlays/vscode.yml`:
+Each role sets a group of VS Code's window colors. Change them in
+`overlays/vscode.yml`:
 
 ```yaml
 vscode:
   schema: themex/vscode/v1
   roles:                           # for every variant
-    accent: .green
+    accent: .red
   themes:
     - name: My Dark Theme          # for this variant only
       roles:
         panel:
-          background: "1C211C"
+          background: "252526"
 ```
 
 | Role | Used for | Default |
@@ -324,20 +321,18 @@ vscode:
 | `button.background`, `.text` | Buttons and badges | `.blue`, `settings.background` |
 | `panel.background`, `.text` | Panel and terminal | `settings.background`, `settings.foreground` |
 
-A role whose color the theme does not define is left to VS Code. To leave a single
-color to VS Code, set it to `default` in `native`. The keys behind each role are in
-`internal/adapter/vscode/defaults.go`.
+If the theme does not define a role's color, VS Code uses its own. To get VS Code's own
+color for a single key, set it to `default` in `native`. The keys in each role are
+listed in `internal/adapter/vscode/defaults.go`.
 
 ## YAML support
 
-themeX reads the part of YAML shown in this document: nested keys, `-` lists, text on
-one line, quotes and comments. Anything else, such as `[a, b]` or `|`, is an error, and
-so is setting a key twice.
+themeX supports nested keys, `-` lists, single-line text, quotes and comments. Other
+YAML, such as `[a, b]` or `|`, is an error. So is setting a key twice.
 
 ## Schemas
 
-`schema` states which version of a file's format it is written for. It is separate
-from the `version` of your theme.
+`schema` is the version of the file format, not of your theme.
 
 | File | Schema | |
 |------|--------|-|
@@ -345,13 +340,13 @@ from the `version` of your theme.
 | `overlays/<target>.yml` | `themex/overlay/v1` | Required |
 | `vscode` section of `overlays/vscode.yml` | `themex/vscode/v1` | Required |
 
-With `schema`, unknown keys and invalid colors are errors. A `theme.yml` without it
-is read leniently: unknown keys are ignored and invalid colors get a fallback. New themes should declare it.
+With `schema`, unknown keys and invalid colors are errors. In a `theme.yml` without it,
+unknown keys are ignored and invalid colors get a fallback. New themes should set it.
 
 ### In your editor
 
-`schemas/` has JSON schemas for completion, descriptions and errors while you type. In
-VS Code, install the
+The JSON schemas in `schemas/` give you completion and errors as you type. In VS Code,
+install the
 [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
 and put one of these at the top of the file:
 
@@ -363,8 +358,8 @@ and put one of these at the top of the file:
 # yaml-language-server: $schema=https://raw.githubusercontent.com/KhashayarDanesh/themeX/master/schemas/overlay.v1.json
 ```
 
-They do not replace `themex test`, which also checks that each `.name` exists and that the
-target supports the keys in its overlay.
+Still run `themex test`: it also checks that each `.name` exists and that the target
+supports the keys in its overlay.
 
 ## Colors
 
@@ -386,7 +381,7 @@ every color, so they do the same for missing ones, with a warning.
 From **inside** the `.themex` folder:
 
 ```bash
-themex
+themex .
 ```
 
 Or point at it from anywhere:
@@ -395,9 +390,9 @@ Or point at it from anywhere:
 themex path/to/my-theme.themex
 ```
 
-Both do the same thing. A folder that holds a single `.themex` folder works too,
-so you can also run `themex` from the parent folder. Output goes to a `builds/` directory **next to** the
-`.themex` folder:
+Both do the same thing. You can also run it on the parent folder, if that has only one
+`.themex` folder in it. Output goes to a `builds/` directory **next to** the `.themex`
+folder:
 
 ```
 my-theme.themex/          ← your project
@@ -425,17 +420,18 @@ builds/
 
 An Obsidian theme holds at most one light and one dark variant, so themes are
 paired in the order they appear in `theme.yml`. A theme without a partner gets a
-folder of its own. Code blocks in Obsidian take their colors from `rules`, or
-from the named colors where no rule matches.
+folder of its own. Headings, bold, italic, links and code in Obsidian take their colors
+from `rules`. Where no rule matches, links and code blocks use the named colors, and
+the rest uses the text color.
 
-VS Code's own documentation covers the format of the generated files:
+See also, in the VS Code docs:
 
 - [Color Theme](https://code.visualstudio.com/api/extension-guides/color-theme):
-  how color themes are structured and packaged.
+  theme format and packaging.
 - [Theme Color](https://code.visualstudio.com/api/references/theme-color):
-  every editor and window color ID, for `native` in an overlay.
+  color IDs for `native`.
 - [Syntax Highlight Guide](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide):
-  the TextMate scopes matched by `scope` and `scopes`.
+  TextMate scopes for `rules`.
 
 ## Validating
 
@@ -449,14 +445,16 @@ anything. Useful for CI. Returns `0` on success, `1` on error.
 ## CLI reference
 
 ```
-themex [folder]          Build the themes.
+themex init <name>       Create a project to start from.
+themex <folder>          Build the themes.
 themex test [folder]     Check them, without writing.
-themex --version         Print the version, and which versions of apps the adapters target for.
+themex --version         Print the version and the app versions it targets.
 themex --help            Print the help.
 ```
 
-The folder ends in `.themex`, or has one such folder in it. It defaults to the current
-one. Errors and warnings go to stderr, and any error returns `1`.
+The folder is a `.themex` folder or its parent. `themex test` defaults to the current
+one, and `themex` without arguments prints the help. Errors and warnings go to stderr.
+Any error returns `1`.
 
 ## Building from source
 
@@ -476,75 +474,70 @@ latest tag; without git history, pass it in with `make VERSION=2.0.0`.
 
 ## Architecture
 
-```
- my-theme.themex/
-┌───────────────────────┐  ┌────────────────────────┐  ┌──────────────────────┐
-│ theme.yml             │  │ overlays/<target>.yml  │  │ overlays/<target>/   │
-│ project.yml           │  │                        │  │ static files         │
-└───────────┬───────────┘  └───────────┬────────────┘  └──────────┬───────────┘
-            ▼                          ▼                          ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ config       parse, merge trees, check theme, read static files             │
-└───────────┬──────────────────────────┬──────────────────────────┬───────────┘
-            │ colors and rules,        │ metadata, and            │ static
-            │ typed and merged         │ all other overlay keys,  │ files
-            ▼                          │ untyped                  │
-┌───────────────────────┐              │                          │
-│ themex                │              │                          │
-│ resolve .green        │              │                          │
-│ complete the palette  │              │                          │
-└───────────┬───────────┘              │                          │
-            │ themex.Variant           │ adapter.Metadata         │
-            │                          │ adapter.Overlay          │
-            └────────────┬─────────────┘                          │
-                         │ adapter.Theme                          │
-═══ generic above, target-specific below ═════════════════════════╪════════════
-                         │                                        │
-        ┌────────────────┼────────────────┐                       │
-        ▼                ▼                ▼                       │
-┌───────────────┐ ┌──────────────┐ ┌──────────────┐               │
-│ vscode        │ │ obsidian     │ │ plasma       │               │
-│ roles,        │ │ CSS          │ │ color groups │               │
-│ color IDs     │ │ variables    │ │              │               │
-└───────┬───────┘ └──────┬───────┘ └──────┬───────┘               │
-        └────────────────┼────────────────┘                       │
-                         ▼ files and warnings                     ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ cmd/themex   adds static files, rejects collisions, prints warnings, writes │
-└───────┬────────────────────────┬────────────────────────┬───────────────────┘
-        ▼                        ▼                        ▼
- builds/vscode/           builds/obsidian/         builds/plasma/
+```mermaid
+flowchart TD
+    theme["theme.yml<br>project.yml"]
+    overlay["overlays/&lt;target&gt;.yml"]
+    static["overlays/&lt;target&gt;/<br>(static files)"]
+
+    config["<b>config</b><br>parse, merge overlays,<br>check the theme"]
+    themex["<b>themex</b><br>resolve .green,<br>complete the palette"]
+
+    adapters["<b>adapter/&lt;target&gt;</b><br>vscode: roles, color IDs<br>obsidian: CSS variables<br>plasma: color groups"]
+
+    cmd["<b>cmd/themex</b><br>add static files,<br>reject collisions,<br>print warnings, write"]
+    builds["builds/&lt;target&gt;/"]
+
+    theme --> config
+    overlay --> config
+    static --> config
+    config -->|"colors and rules"| themex
+    config -->|"metadata and<br>other overlay keys"| adapters
+    themex -->|"resolved variants"| adapters
+    config -->|"static files"| cmd
+    adapters -->|"files and warnings"| cmd
+    cmd --> builds
 ```
 
-- **`config`** reads the project, merges a target's overlay into the theme and checks
-  the result.
-- **`themex`** resolves colors and completes palettes. It knows nothing about
-  metadata, files or targets.
-- **`adapter/<target>`** maps palettes to the target's own keys, and decides what the
-  untyped overlay keys mean. Adapters do not read, write or print.
-- **`encoding`**, not shown, reads YAML and writes CSS, INI and JSON.
+The packages are in `internal/`:
 
-These are in `internal/`. A test checks which of them may import each other. Nothing
-is written unless every target builds.
+- **`config`** reads the project, merges overlays and checks the result.
+- **`themex`** resolves colors and completes palettes. It does not handle metadata,
+  files or targets.
+- **`adapter/<target>`** turns palettes and overlay keys into the target's files. It
+  does not read, write or print anything itself.
+- **`encoding`** (not in the diagram) reads YAML and writes CSS, INI and JSON.
 
-To add a target, implement `adapter.Adapter` in a package of its own and add it to
-`adapters` in `cmd/themex/main.go`. Its name becomes its folder in `builds/` and the
-name of its overlay.
+A test enforces which packages may import each other. Nothing is written unless every
+target builds.
 
-After an intended change in output, run `go test ./cmd/themex -update` and review the
-difference in `cmd/themex/testdata/golden`. To check color IDs against a newer VS Code,
-change the version in the `go:generate` line of `internal/adapter/vscode/vscode.go` and run
-`go generate ./...`.
+### Adding a target
 
-To check against another VS Code in a single build, pass its version in. This needs the
-network, and `make` rewrites `known_colors.go`:
+Implement `adapter.Adapter` in a new package and add it to `adapters` in
+`cmd/themex/main.go`. Its name is used for its `builds/` folder and its overlay.
 
-```sh
+### Updating the expected output
+
+If you meant to change the output, run `go test ./cmd/themex -update` and review the diff
+in `cmd/themex/testdata/golden`.
+
+### Updating the VS Code color IDs
+
+Color IDs are checked against VS Code's own list, which is in
+`internal/adapter/vscode/known_colors/` and named after its VS Code version. To replace it
+with the list of another version:
+
+```bash
 make VSCODE_VERSION=1.151.1
 ```
 
-With Nix, override the package. Nix prints the right hash if you leave `vscodeColorsHash`
-out:
+To keep that version, also change `VSCODE_VERSION` in the `Makefile`. `make` only needs
+network access when it does not have the list yet.
+
+<details>
+<summary><b>With Nix</b></summary>
+
+Override the package. Leave out `vscodeColorsHash` and Nix prints the right one:
 
 ```nix
 themex.override {
@@ -553,18 +546,19 @@ themex.override {
 }
 ```
 
+</details>
+
 ## What changed from the original
 
 If you used themeX before, the important differences are:
 
 - **Go instead of Node / TypeScript.** No `npm install`, no `tsc`.
 - **No adaptor plugin system.** The adapters are compiled in.
-- **No `themex init`.** Create the folder yourself.
 - **Real VS Code output.** The original shipped a `vscode.adaptorX` that was
   a stub; this one produces complete `*-color-theme.json` files plus a
   `package.json` extension manifest.
-- **Same `.themex` format.** Existing `theme.yml` files work, unless they contain a
-  mistake that went unnoticed before, such as a key that is set twice.
+- **Same `.themex` format.** Existing `theme.yml` files work, but some mistakes that were
+  ignored before are now errors, such as setting a key twice.
 - **Same output location.** `../builds/<editor>/`.
 
 ## License

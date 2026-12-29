@@ -34,7 +34,8 @@ buildGoModule {
   vendorHash = null;
 
   preBuild = lib.optionalString (vscodeVersion != null) ''
-    (cd internal/adapter/vscode && go run gen_known_colors.go ${vscodeVersion} ${vscodeColors})
+    rm internal/adapter/vscode/known_colors/*.json
+    cp ${vscodeColors} internal/adapter/vscode/known_colors/${vscodeVersion}.json
   '';
 
   env.CGO_ENABLED = 0;

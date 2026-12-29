@@ -8,21 +8,23 @@ BINDIR   ?= $(PREFIX)/bin
 GO       ?= go
 # Packagers without git history pass VERSION in.
 VERSION  ?= $(patsubst v%,%,$(shell git describe --tags --always --dirty 2>/dev/null || echo dev))
-# Set to a VS Code release to check color keys against it, not the checked-in list.
+# The VS Code release to check color keys against. Its list is only downloaded if
+# it is not the checked-in one, which it then replaces.
 VSCODE_VERSION ?= 1.151.1
+VSCODE_COLORS  := internal/adapter/vscode/known_colors
 LDFLAGS  := -s -w -X main.version=$(VERSION)
 
-.PHONY: all build known-colors install uninstall clean test fmt vet run help
+.PHONY: all build install uninstall clean test fmt vet run help
 
 all: build
 
-## Rewrite the list of VS Code color keys, e.g. `make known-colors VSCODE_VERSION=1.151.1`
-known-colors:
-	@test -n "$(VSCODE_VERSION)" || { echo "set VSCODE_VERSION to a VS Code release"; exit 1; }
-	cd internal/adapter/vscode && $(GO) run gen_known_colors.go $(VSCODE_VERSION)
+$(VSCODE_COLORS)/%.json:
+	curl -fsSL -o $@.tmp https://raw.githubusercontent.com/microsoft/vscode/$*/build/lib/stylelint/vscode-known-variables.json
+	rm -f $(VSCODE_COLORS)/*.json
+	mv $@.tmp $@
 
 ## Build the binary into dist/
-build: $(if $(VSCODE_VERSION),known-colors)
+build: $(VSCODE_COLORS)/$(VSCODE_VERSION).json
 	@mkdir -p $(DIST)
 	$(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(DIST)/$(BINARY) $(SRC)
 	@echo "built $(DIST)/$(BINARY)"
@@ -59,5 +61,5 @@ clean:
 	rm -rf $(DIST)
 
 help:
-	@echo "Targets: build known-colors install uninstall test vet fmt run clean"
+	@echo "Targets: build install uninstall test vet fmt run clean"
 	@echo "  PREFIX=$(PREFIX)  (override: make install PREFIX=\$$HOME/.local)"

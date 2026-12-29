@@ -154,24 +154,34 @@ func buildPalette(v *themex.Variant) encoding.CSSRule {
 		add(c.variable, cssColor(p[c.color]))
 	}
 
-	// Code follows the theme's rules, or the palette where no rule matches.
-	code := []struct {
+	// Text and code follow the theme's rules, or the palette where no rule
+	// matches. The first scope that a rule matches wins.
+	scoped := []struct {
 		variable variable
-		scope    string
 		fallback themex.ColorName
+		scopes   []string
 	}{
-		{codeFunction, "entity.name.function", themex.Red},
-		{codeKeyword, "keyword.control", themex.Pink},
-		{codeOperator, "keyword.operator", themex.Foreground},
-		{codeProperty, "variable.other.property", themex.Red},
-		{codePunctuation, "punctuation.separator", themex.Foreground},
-		{codeString, "string.quoted.double", themex.Green},
-		{codeTag, "entity.name.tag", themex.Blue},
-		{codeValue, "constant.numeric", themex.Blue},
+		{heading, themex.Foreground, []string{"markup.heading.markdown"}},
+		{bold, themex.Foreground, []string{"markup.bold.markdown"}},
+		{italic, themex.Foreground, []string{"markup.italic.markdown"}},
+		{link, themex.Blue, []string{"markup.underline.link.markdown", "meta.link.inline.markdown"}},
+		{inlineCode, themex.Foreground, []string{"markup.inline.raw.string.markdown", "markup.fenced_code.block.markdown"}},
+
+		{codeFunction, themex.Red, []string{"entity.name.function"}},
+		{codeKeyword, themex.Pink, []string{"keyword.control"}},
+		{codeOperator, themex.Foreground, []string{"keyword.operator"}},
+		{codeProperty, themex.Red, []string{"variable.other.property"}},
+		{codePunctuation, themex.Foreground, []string{"punctuation.separator"}},
+		{codeString, themex.Green, []string{"string.quoted.double"}},
+		{codeTag, themex.Blue, []string{"entity.name.tag"}},
+		{codeValue, themex.Blue, []string{"constant.numeric"}},
 	}
-	for _, c := range code {
-		color := cmp.Or(v.ScopeColor(c.scope), p[c.fallback])
-		add(c.variable, cssColor(color))
+	for _, s := range scoped {
+		var color themex.Color
+		for _, scope := range s.scopes {
+			color = cmp.Or(color, v.ScopeColor(scope))
+		}
+		add(s.variable, cssColor(cmp.Or(color, p[s.fallback])))
 	}
 
 	add(redRGB, cssChannels(p[themex.Red]))
@@ -218,19 +228,19 @@ var sharedRules = []encoding.CSSRule{
 		{"--text-highlight-bg", orangeRGB.alpha(0.25)},
 		{"--caret-color", caret.ref()},
 
-		{"--h1-color", red.ref()},
-		{"--h2-color", red.ref()},
-		{"--h3-color", red.ref()},
-		{"--h4-color", red.ref()},
-		{"--h5-color", red.ref()},
-		{"--h6-color", red.ref()},
-		{"--inline-title-color", red.ref()},
-		{"--bold-color", orange.ref()},
-		{"--italic-color", orange.ref()},
+		{"--h1-color", heading.ref()},
+		{"--h2-color", heading.ref()},
+		{"--h3-color", heading.ref()},
+		{"--h4-color", heading.ref()},
+		{"--h5-color", heading.ref()},
+		{"--h6-color", heading.ref()},
+		{"--inline-title-color", heading.ref()},
+		{"--bold-color", bold.ref()},
+		{"--italic-color", italic.ref()},
 
-		{"--link-color", blue.ref()},
+		{"--link-color", link.ref()},
 		{"--link-color-hover", pink.ref()},
-		{"--link-external-color", blue.ref()},
+		{"--link-external-color", link.ref()},
 		{"--link-external-color-hover", pink.ref()},
 		{"--link-unresolved-color", pink.ref()},
 
@@ -258,7 +268,7 @@ var sharedRules = []encoding.CSSRule{
 		{"--graph-node-attachment", orange.ref()},
 		{"--graph-node-focused", caret.ref()},
 	}},
-	{Comment: "Navigation is warmer than the editor, so it gets its own colors", Selector: bothModes, Declarations: []encoding.CSSDeclaration{
+	{Comment: "Navigation", Selector: bothModes, Declarations: []encoding.CSSDeclaration{
 		{"--titlebar-background", windowBackground.ref()},
 		{"--titlebar-background-focused", windowBackground.ref()},
 		{"--titlebar-text-color", windowText.ref()},
@@ -299,7 +309,7 @@ var sharedRules = []encoding.CSSRule{
 	{Comment: "Details that variables do not cover", Selector: ".markdown-source-view.mod-cm6 .cm-active.cm-line", Declarations: []encoding.CSSDeclaration{
 		{"background-color", lineHighlight.ref()},
 	}},
-	{Comment: "Inline code is green, as fenced code is in the editor theme", Selector: ".markdown-rendered :not(pre) > code,\n.cm-s-obsidian span.cm-inline-code", Declarations: []encoding.CSSDeclaration{
-		{"color", green.ref()},
+	{Comment: "Inline code", Selector: ".markdown-rendered :not(pre) > code,\n.cm-s-obsidian span.cm-inline-code", Declarations: []encoding.CSSDeclaration{
+		{"color", inlineCode.ref()},
 	}},
 }

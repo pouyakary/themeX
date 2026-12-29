@@ -9,100 +9,91 @@ import (
 	"themex/internal/themex"
 )
 
-// From VS Code's built-in Git extension. Which of them are in the generated list
-// depends on the release.
-const (
-	gitAddedForeground     ColorID = "gitDecoration.addedResourceForeground"
-	gitDeletedForeground   ColorID = "gitDecoration.deletedResourceForeground"
-	gitModifiedForeground  ColorID = "gitDecoration.modifiedResourceForeground"
-	gitUntrackedForeground ColorID = "gitDecoration.untrackedResourceForeground"
-)
-
 // Window colors for themes that do not spell them out. A role is a color with
 // one meaning, which themex/vscode/v1 lets an overlay change; it is empty for
 // colors that only follow the palette.
 var defaults = []struct {
 	role    string
 	palette themex.ColorName
-	keys    []ColorID
+	keys    []string
 }{
-	{"accent", themex.Blue, []ColorID{
-		ActivityBarActiveBorder, ActivityBarForeground, FocusBorder, PanelTitleActiveBorder,
-		PanelTitleActiveForeground, ProgressBarBackground, TextLinkForeground,
+	{"accent", themex.Blue, []string{
+		"activityBar.activeBorder", "activityBar.foreground", "focusBorder", "panelTitle.activeBorder",
+		"panelTitle.activeForeground", "progressBar.background", "textLink.foreground",
 	}},
-	{"error", themex.Red, []ColorID{
-		DebugConsoleErrorForeground, EditorErrorForeground, EditorGutterDeletedBackground,
-		EditorOverviewRulerDeletedForeground, ErrorForeground, gitDeletedForeground,
-		ListErrorForeground,
+	{"error", themex.Red, []string{
+		"debugConsole.errorForeground", "editorError.foreground", "editorGutter.deletedBackground",
+		"editorOverviewRuler.deletedForeground", "errorForeground", "gitDecoration.deletedResourceForeground",
+		"list.errorForeground",
 	}},
-	{"warning", themex.Orange, []ColorID{
-		DebugConsoleWarningForeground, EditorWarningForeground, ListWarningForeground,
+	{"warning", themex.Orange, []string{
+		"debugConsole.warningForeground", "editorWarning.foreground", "list.warningForeground",
 	}},
-	{"info", themex.Blue, []ColorID{
-		DebugConsoleInfoForeground, EditorGutterModifiedBackground, EditorInfoForeground,
-		EditorOverviewRulerModifiedForeground, gitModifiedForeground,
+	{"info", themex.Blue, []string{
+		"debugConsole.infoForeground", "editorGutter.modifiedBackground", "editorInfo.foreground",
+		"editorOverviewRuler.modifiedForeground", "gitDecoration.modifiedResourceForeground",
 	}},
-	{"success", themex.Green, []ColorID{
-		EditorGutterAddedBackground, EditorOverviewRulerAddedForeground,
-		gitAddedForeground, gitUntrackedForeground,
-	}},
-
-	{"sidebar.background", themex.WindowBackground, []ColorID{
-		ActivityBarBackground, EditorGroupHeaderTabsBackground, SideBarBackground,
-		TabInactiveBackground, TitleBarActiveBackground, TitleBarInactiveBackground,
-	}},
-	{"sidebar.header", themex.WindowRaised, []ColorID{SideBarSectionHeaderBackground}},
-	{"sidebar.text", themex.WindowText, []ColorID{
-		SideBarForeground, SideBarSectionHeaderForeground, TitleBarActiveForeground,
-	}},
-	{"sidebar.mutedText", themex.WindowMutedText, []ColorID{
-		ActivityBarInactiveForeground, TabInactiveForeground, TitleBarInactiveForeground,
-	}},
-	{"sidebar.border", themex.WindowBorder, []ColorID{EditorGroupBorder, TabBorder}},
-
-	{"widget.background", themex.WindowRaised, []ColorID{
-		DropdownBackground, EditorWidgetBackground, InputBackground, MenuBackground,
-	}},
-	{"widget.text", themex.WindowText, []ColorID{
-		DropdownForeground, EditorWidgetForeground, InputForeground, MenuForeground,
-	}},
-	{"widget.border", themex.WindowBorder, []ColorID{DropdownBorder, EditorWidgetBorder, InputBorder}},
-
-	{"statusBar.background", themex.StatusBarBackground, []ColorID{StatusBarBackground, StatusBarNoFolderBackground}},
-	{"statusBar.text", themex.StatusBarText, []ColorID{StatusBarForeground, StatusBarNoFolderForeground}},
-
-	{"listActive.background", themex.HighlightBackground, []ColorID{
-		ListActiveSelectionBackground, ListHoverBackground, ListInactiveSelectionBackground,
-	}},
-	{"listActive.text", themex.HighlightText, []ColorID{
-		ListActiveSelectionForeground, ListHoverForeground, ListInactiveSelectionForeground,
+	{"success", themex.Green, []string{
+		"editorGutter.addedBackground", "editorOverviewRuler.addedForeground",
+		"gitDecoration.addedResourceForeground", "gitDecoration.untrackedResourceForeground",
 	}},
 
-	{"tabActive.background", themex.Background, []ColorID{TabActiveBackground}},
-	{"tabActive.text", themex.NavigationActiveTab, []ColorID{TabActiveBorder, TabActiveForeground}},
-
-	{"button.background", themex.Blue, []ColorID{
-		ActivityBarBadgeBackground, BadgeBackground, ButtonBackground,
+	{"sidebar.background", themex.WindowBackground, []string{
+		"activityBar.background", "editorGroupHeader.tabsBackground", "sideBar.background",
+		"tab.inactiveBackground", "titleBar.activeBackground", "titleBar.inactiveBackground",
 	}},
-	{"button.text", themex.Background, []ColorID{
-		ActivityBarBadgeForeground, BadgeForeground, ButtonForeground,
+	{"sidebar.header", themex.WindowRaised, []string{"sideBarSectionHeader.background"}},
+	{"sidebar.text", themex.WindowText, []string{
+		"sideBar.foreground", "sideBarSectionHeader.foreground", "titleBar.activeForeground",
+	}},
+	{"sidebar.mutedText", themex.WindowMutedText, []string{
+		"activityBar.inactiveForeground", "tab.inactiveForeground", "titleBar.inactiveForeground",
+	}},
+	{"sidebar.border", themex.WindowBorder, []string{"editorGroup.border", "tab.border"}},
+
+	{"widget.background", themex.WindowRaised, []string{
+		"dropdown.background", "editorWidget.background", "input.background", "menu.background",
+	}},
+	{"widget.text", themex.WindowText, []string{
+		"dropdown.foreground", "editorWidget.foreground", "input.foreground", "menu.foreground",
+	}},
+	{"widget.border", themex.WindowBorder, []string{"dropdown.border", "editorWidget.border", "input.border"}},
+
+	{"statusBar.background", themex.StatusBarBackground, []string{"statusBar.background", "statusBar.noFolderBackground"}},
+	{"statusBar.text", themex.StatusBarText, []string{"statusBar.foreground", "statusBar.noFolderForeground"}},
+
+	{"listActive.background", themex.HighlightBackground, []string{
+		"list.activeSelectionBackground", "list.hoverBackground", "list.inactiveSelectionBackground",
+	}},
+	{"listActive.text", themex.HighlightText, []string{
+		"list.activeSelectionForeground", "list.hoverForeground", "list.inactiveSelectionForeground",
 	}},
 
-	{"panel.background", themex.Background, []ColorID{PanelBackground, TerminalBackground}},
-	{"panel.text", themex.Foreground, []ColorID{TerminalForeground}},
+	{"tabActive.background", themex.Background, []string{"tab.activeBackground"}},
+	{"tabActive.text", themex.NavigationActiveTab, []string{"tab.activeBorder", "tab.activeForeground"}},
 
-	{"", themex.Red, []ColorID{TerminalAnsiRed, TerminalAnsiBrightRed}},
-	{"", themex.Green, []ColorID{TerminalAnsiGreen, TerminalAnsiBrightGreen}},
-	{"", themex.Orange, []ColorID{TerminalAnsiYellow, TerminalAnsiBrightYellow}},
-	{"", themex.Blue, []ColorID{
-		TerminalAnsiBlue, TerminalAnsiBrightBlue, TerminalAnsiCyan, TerminalAnsiBrightCyan,
+	{"button.background", themex.Blue, []string{
+		"activityBarBadge.background", "badge.background", "button.background",
 	}},
-	{"", themex.Pink, []ColorID{TerminalAnsiMagenta, TerminalAnsiBrightMagenta}},
+	{"button.text", themex.Background, []string{
+		"activityBarBadge.foreground", "badge.foreground", "button.foreground",
+	}},
+
+	{"panel.background", themex.Background, []string{"panel.background", "terminal.background"}},
+	{"panel.text", themex.Foreground, []string{"terminal.foreground"}},
+
+	{"", themex.Red, []string{"terminal.ansiRed", "terminal.ansiBrightRed"}},
+	{"", themex.Green, []string{"terminal.ansiGreen", "terminal.ansiBrightGreen"}},
+	{"", themex.Orange, []string{"terminal.ansiYellow", "terminal.ansiBrightYellow"}},
+	{"", themex.Blue, []string{
+		"terminal.ansiBlue", "terminal.ansiBrightBlue", "terminal.ansiCyan", "terminal.ansiBrightCyan",
+	}},
+	{"", themex.Pink, []string{"terminal.ansiMagenta", "terminal.ansiBrightMagenta"}},
 }
 
 // addDefaults leaves out what the theme has no color for, as VS Code's own
 // defaults are better than a fallback.
-func addDefaults(colors map[ColorID]themex.Color, v *themex.Variant, roles map[string]themex.Color) error {
+func addDefaults(colors map[string]themex.Color, v *themex.Variant, roles map[string]themex.Color) error {
 	unused := maps.Clone(roles)
 	for _, d := range defaults {
 		color := v.Palette[d.palette]

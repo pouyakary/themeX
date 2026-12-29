@@ -65,6 +65,16 @@ func resolve(t *testing.T, target string, files map[string]string) (*adapter.The
 	return p.Target(target)
 }
 
+// change replaces the first match, and fails if there is none, as the test would
+// then run on an unchanged theme.
+func change(t *testing.T, theme, old, new string) string {
+	t.Helper()
+	if !strings.Contains(theme, old) {
+		t.Fatalf("the test theme has no %q", old)
+	}
+	return strings.Replace(theme, old, new, 1)
+}
+
 func equal(t *testing.T, what string, got any, want string) {
 	t.Helper()
 	if got := fmt.Sprint(got); got != want {
@@ -90,9 +100,9 @@ func TestSchema(t *testing.T) {
 	}
 	for _, c := range broken {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := resolve(t, "vscode", map[string]string{"theme.yml": strings.Replace(strictTheme, c.old, c.new, 1)})
+			_, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, strictTheme, c.old, c.new)})
 			fails(t, err, c.want)
-			if _, err := resolve(t, "vscode", map[string]string{"theme.yml": strings.Replace(lenientTheme, c.old, c.new, 1)}); err != nil {
+			if _, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, lenientTheme, c.old, c.new)}); err != nil {
 				t.Errorf("without schema: %v", err)
 			}
 		})
@@ -106,7 +116,7 @@ func TestSchema(t *testing.T) {
 }
 
 func TestInvalidColorsFallBackWithoutSchema(t *testing.T) {
-	s, err := resolve(t, "vscode", map[string]string{"theme.yml": strings.Replace(lenientTheme, "caret: .red", "caret: .rde", 1)})
+	s, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, lenientTheme, "caret: .red", "caret: .rde")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,19 +128,42 @@ func TestInvalidColorsFallBackWithoutSchema(t *testing.T) {
 	}
 }
 
-func TestMisspelledBaseIsDarkWithoutSchema(t *testing.T) {
-	for base, want := range map[string]string{"drak": "dark", "Light": "light"} {
-		s, err := resolve(t, "vscode", map[string]string{"theme.yml": strings.Replace(lenientTheme, "baseColor: dark", "baseColor: "+base, 1)})
+func TestModeWithoutSchema(t *testing.T) {
+	for keys, want := range map[string]string{
+		"baseColor: Light":                  "light",
+		"style: light":                      "light",
+		"baseColor: light\n    style: dark": "light", // baseColor wins
+		"baseColor: drak":                   "dark",
+		"uuid: neither":                     "dark",
+	} {
+		s, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, lenientTheme, "baseColor: dark", keys)})
 		if err != nil {
 			t.Fatal(err)
 		}
-		equal(t, base, s.Variants[0].Mode, want)
+		equal(t, keys, s.Variants[0].Mode, want)
 	}
 }
 
+func TestRequiredKeys(t *testing.T) {
+	for _, c := range []struct{ line, want string }{
+		{"version: 1.0.0\n", "missing 'version'"},
+		{"author: A\n", "missing 'author'"},
+		{"description: D\n", "missing 'description'"},
+		{"name: Dark\n    ", "theme 0: missing 'name'"},
+		{"      background: \"111111\"\n", `theme "Dark": missing 'settings.background'`},
+		{"      foreground: EEEEEE\n", `theme "Dark": missing 'settings.foreground'`},
+		{"name: Keyword\n    ", "rule 0: missing 'name'"},
+	} {
+		_, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, lenientTheme, c.line, "")})
+		fails(t, err, c.want)
+	}
+	_, err := resolve(t, "vscode", map[string]string{"theme.yml": "version: 1.0.0\nauthor: A\ndescription: D\n"})
+	fails(t, err, "no 'themes' defined")
+}
+
 func TestEmptyValueDoesNotSwallowTheNextLines(t *testing.T) {
-	theme := strings.Replace(strictTheme, "background: \"111111\"\n      foreground: EEEEEE\n      caret: .red",
-		"caret:\n      background: \"111111\"\n      foreground: EEEEEE\n      comment:", 1)
+	theme := change(t, strictTheme, "background: \"111111\"\n      foreground: EEEEEE\n      caret: .red",
+		"caret:\n      background: \"111111\"\n      foreground: EEEEEE\n      comment:")
 	s, err := resolve(t, "vscode", map[string]string{"theme.yml": theme})
 	if err != nil {
 		t.Fatal(err)
@@ -223,6 +256,13 @@ func TestOverlayErrors(t *testing.T) {
 	}
 }
 
+func TestHiddenFilesInOverlays(t *testing.T) {
+	_, err := resolve(t, "vscode", map[string]string{"theme.yml": lenientTheme, "overlays/.DS_Store": "\x00"})
+	if err != nil {
+		t.Error(err)
+	}
+}
+
 func TestProjectFileWins(t *testing.T) {
 	theme, err := resolve(t, "vscode", map[string]string{
 		"theme.yml":   strictTheme + "title: From theme\npublisher: P\n",
@@ -244,6 +284,6 @@ func TestProjectFileErrors(t *testing.T) {
 }
 
 func TestDuplicateThemeName(t *testing.T) {
-	_, err := resolve(t, "vscode", map[string]string{"theme.yml": strings.Replace(lenientTheme, "name: Light", "name: Dark", 1)})
+	_, err := resolve(t, "vscode", map[string]string{"theme.yml": change(t, lenientTheme, "name: Light", "name: Dark")})
 	fails(t, err, `theme 1: another theme is also named "Dark"`)
 }

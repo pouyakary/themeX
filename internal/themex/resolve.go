@@ -112,8 +112,8 @@ func (d Definition) palette() map[ColorName]string {
 		HighlightText:       cmp.Or(ui.Highlight.Text, editor.Foreground),
 		StatusBarBackground: cmp.Or(ui.StatusBar.Background, windowBackground),
 		StatusBarText:       cmp.Or(ui.StatusBar.Text, editor.Foreground),
-		NavigationFolder:    cmp.Or(ui.Navigation.Folder, ".orange"),
-		NavigationActiveTab: cmp.Or(ui.Navigation.ActiveTab, ".orange"),
+		NavigationFolder:    cmp.Or(ui.Navigation.Folder, ui.Window.Text, editor.Foreground),
+		NavigationActiveTab: cmp.Or(ui.Navigation.ActiveTab, editor.Foreground),
 	})
 	return colors
 }

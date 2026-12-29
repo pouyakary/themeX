@@ -34,6 +34,12 @@ const (
 	folder              variable = "--themex-ui-folder"
 	activeTab           variable = "--themex-ui-active-tab"
 
+	heading    variable = "--themex-heading"
+	bold       variable = "--themex-bold"
+	italic     variable = "--themex-italic"
+	link       variable = "--themex-link"
+	inlineCode variable = "--themex-inline-code"
+
 	codeFunction    variable = "--themex-code-function"
 	codeKeyword     variable = "--themex-code-keyword"
 	codeOperator    variable = "--themex-code-operator"

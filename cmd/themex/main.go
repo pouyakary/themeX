@@ -33,6 +33,10 @@ func main() {
 }
 
 func run(args []string) int {
+	if len(args) == 0 {
+		showHelp()
+		return 0
+	}
 	if len(args) == 1 {
 		switch args[0] {
 		case "--version":
@@ -44,8 +48,8 @@ func run(args []string) int {
 		}
 	}
 
-	testOnly := len(args) > 0 && strings.EqualFold(args[0], "test")
-	if testOnly {
+	initOnly, testOnly := strings.EqualFold(args[0], "init"), strings.EqualFold(args[0], "test")
+	if initOnly || testOnly {
 		args = args[1:]
 	}
 	folder := "."
@@ -56,6 +60,15 @@ func run(args []string) int {
 	default:
 		report(fmt.Sprintf("unexpected argument %q, see themex --help", args[1]))
 		return 1
+	}
+	if initOnly {
+		path, err := initProject(folder)
+		if err != nil {
+			report(fmt.Sprintf("init failed: %v", err))
+			return 1
+		}
+		print("created " + path)
+		return 0
 	}
 	dir, err := findProject(folder)
 	if err != nil {
@@ -69,11 +82,11 @@ var adapters = []adapter.Adapter{vscode.Adapter{}, obsidian.Adapter{}, plasma.Ad
 
 func versionInfo() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "themex %s\n", version)
+	fmt.Fprintf(&b, "themex ver. %s\n\n", version)
 	for _, a := range adapters {
-		fmt.Fprintf(&b, "  %-9s %s\n", a.Name(), a.About())
+		fmt.Fprintf(&b, "%-9s %s\n", a.Name(), a.About())
 	}
-	return b.String()
+	return box(b.String())
 }
 
 type output struct {
@@ -292,21 +305,40 @@ func termWidth() int {
 }
 
 func showHelp() {
-	fmt.Println(`
-  ┌─── themeX ─────────────────────────────────────────────┐
-  │                                                        │
-  │  themeX builds Visual Studio Code, Obsidian and KDE    │
-  │  Plasma themes from a single definition.               │
-  │                                                        │
-  │  themex [folder]        Build the themes               │
-  │  themex test [folder]   Check them, without writing    │
-  │  themex --version       Print the version and targets  │
-  │                                                        │
-  │  The folder ends in .themex, or has one such folder    │
-  │  in it. It defaults to the current one.                │
-  │                                                        │
-  │  Documentation:                                        │
-  │  https://github.com/karyfoundation/themeX/wiki         │
-  │                                                        │
-  └────────────────────────────────────────────────────────┘`)
+	fmt.Print(box(`themeX builds Visual Studio Code, Obsidian and KDE
+Plasma themes from a single definition.
+
+themex init <name>     Create a project to start from
+themex <folder>        Build the themes
+themex test [folder]   Check them, without writing
+themex --version       Print the version and targets
+
+The folder ends in .themex, or has one such folder
+in it. Use "." for the current one, which is also
+the default for test.
+
+Documentation:
+https://github.com/karyfoundation/themeX/wiki`))
+}
+
+// box draws a frame around the text, as wide as its longest line.
+func box(text string) string {
+	const title = "─── themeX "
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	width := 0
+	for _, line := range lines {
+		width = max(width, utf8.RuneCountInString(line))
+	}
+	inner := width + 4
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "\n  ┌%s%s┐\n", title, strings.Repeat("─", inner-utf8.RuneCountInString(title)))
+	blank := "  │" + strings.Repeat(" ", inner) + "│\n"
+	b.WriteString(blank)
+	for _, line := range lines {
+		fmt.Fprintf(&b, "  │  %-*s  │\n", width, line)
+	}
+	b.WriteString(blank)
+	fmt.Fprintf(&b, "  └%s┘\n", strings.Repeat("─", inner))
+	return b.String()
 }

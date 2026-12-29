@@ -16,9 +16,9 @@ themes:
       red: d32f2f
       green: "#388E3C"
       blue: 1976D2
-      pink: B052A1
-      orange: A56416
-      comment: 9BA6B5
+      pink: 8E24AA
+      orange: B26A00
+      comment: 8A8F98
     settings:
       background: "#ffffff"
       foreground: 202020
@@ -29,17 +29,17 @@ themes:
       comment: .comment
     interface:
       window:
-        background: F1F1F1
-        raised: F6F6F6
-        border: E5E5E5
-        text: 616161
-        mutedText: AAAAAA
+        background: ECEFF4
+        raised: F8F9FB
+        border: D8DEE9
+        text: 4C566A
+        mutedText: 9099A8
       highlight:
-        background: E2EEFA
+        background: DCE8F7
         text: .blue
       statusBar:
-        background: 57893A
-        text: C7E2B7
+        background: 2E6F57
+        text: D9F2E6
       navigation:
         folder: .orange
         activeTab: .green
@@ -48,19 +48,19 @@ themes:
     uuid: 00000000-0000-0000-0000-000000000002
     style: dark
     colors:
-      red: D38569
-      green: 7DA76F
-      blue: 819DC2
-      pink: B98EB2
-      orange: BC9550
-      comment: "888888"
+      red: E06C75
+      green: 98C379
+      blue: 6CB6FF
+      pink: C678DD
+      orange: D19A66
+      comment: "777777"
     settings:
-      background: 1A1A1A
-      foreground: "909090"
-      caret: 00BBEC
-      invisibles: 474747
-      lineHighlight: 242424
-      selection: 133853
+      background: 1E2127
+      foreground: "808080"
+      caret: 528BFF
+      invisibles: 3B4048
+      lineHighlight: 2C313A
+      selection: 3E4451
       comment: .comment
 
   - name: Sample - Bare Dark
@@ -88,7 +88,7 @@ rules:
     underline: yes
   - name: Functions
     scope: entity.name.function
-    color: "#CB4718"
+    color: "#0087AF"
   - name: No scope
     color: .red
   - name: No color

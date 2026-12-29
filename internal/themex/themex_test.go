@@ -10,6 +10,7 @@ func TestResolve(t *testing.T) {
 		Rules:  []Rule{{Name: "No scope", Color: ".red"}, {Name: "Good", Scope: "a", Color: ".red"}},
 	}
 	d.Interface.Window.Raised = ".red"
+	d.Interface.Window.Text = ".orange"
 	v := d.Resolve()
 
 	for name, want := range map[ColorName]string{
@@ -20,7 +21,8 @@ func TestResolve(t *testing.T) {
 		WindowRaised:        "#FF0000",
 		StatusBarBackground: "#111111", // from the window, which takes it from the editor
 		HighlightBackground: "#33333380",
-		NavigationFolder:    "#FFA500",
+		NavigationFolder:    "#FFA500", // from the window text
+		NavigationActiveTab: "#EEEEEE", // from the editor
 	} {
 		if v.Palette[name].String() != want {
 			t.Errorf("%s: got %q, want %q", name, v.Palette[name], want)
@@ -43,14 +45,16 @@ func TestResolve(t *testing.T) {
 	if color, ok := v.Color(".red"); !ok || color.String() != "#FF0000" {
 		t.Errorf("Color: %q, %v", color, ok)
 	}
+}
 
-	d.Mode = Light
-	if v := d.Resolve(); v.Mode != Light || v.Palette[Blue] != black {
-		t.Errorf("light: mode %q, fallback %q", v.Mode, v.Palette[Blue])
-	}
-	d.Mode = ""
-	if v := d.Resolve(); v.Mode != Dark || v.Palette[Blue] != white {
-		t.Errorf("no mode: mode %q, fallback %q", v.Mode, v.Palette[Blue])
+func TestFallbackContrastsWithMode(t *testing.T) {
+	for _, c := range []struct {
+		mode, want Mode
+		fallback   Color
+	}{{Light, Light, black}, {Dark, Dark, white}, {"", Dark, white}} {
+		if v := (Definition{Mode: c.mode}).Resolve(); v.Mode != c.want || v.Palette[Blue] != c.fallback {
+			t.Errorf("mode %q: got mode %q, fallback %q", c.mode, v.Mode, v.Palette[Blue])
+		}
 	}
 }
 
@@ -90,8 +94,16 @@ func TestParseColor(t *testing.T) {
 }
 
 func TestHSL(t *testing.T) {
-	color, _ := ParseColor("#61AFEF")
-	if h, s, l := color.HSL(); h != 207 || s != 82 || l != 66 {
-		t.Errorf("got %d, %d, %d", h, s, l)
+	for value, want := range map[string][3]int{
+		"#61AFEF": {207, 82, 66},
+		"#FF0000": {0, 100, 50},
+		"#00FF00": {120, 100, 50},
+		"#FF00FF": {300, 100, 50}, // between blue and red
+		"#808080": {0, 0, 50},
+	} {
+		color, _ := ParseColor(value)
+		if h, s, l := color.HSL(); [3]int{h, s, l} != want {
+			t.Errorf("%s: got %d, %d, %d, want %v", value, h, s, l, want)
+		}
 	}
 }
