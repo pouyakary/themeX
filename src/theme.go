@@ -27,6 +27,38 @@ type ThemeSettings struct {
 	Comment       string
 }
 
+type WindowColors struct {
+	Background string
+	Raised     string
+	Border     string
+	Text       string
+	MutedText  string
+}
+
+type HighlightColors struct {
+	Background string
+	Text       string
+}
+
+type StatusBarColors struct {
+	Background string
+	Text       string
+}
+
+type NavigationColors struct {
+	Folder    string
+	ActiveTab string
+}
+
+// Optional colors for the window around the editor. Palette fills in the
+// ones a theme leaves out.
+type ThemeInterface struct {
+	Window     WindowColors
+	Highlight  HighlightColors
+	StatusBar  StatusBarColors
+	Navigation NavigationColors
+}
+
 type Theme struct {
 	Name      string
 	Style     string
@@ -35,6 +67,7 @@ type Theme struct {
 	BaseColor string
 	Colors    map[string]string
 	Settings  ThemeSettings
+	Interface ThemeInterface
 }
 
 type Project struct {
@@ -50,6 +83,9 @@ type ProjectSettings struct {
 	Name       string
 	Publisher  string
 	Repository string
+	Title      string
+	ID         string
+	License    string
 }
 
 type Bundle struct {
@@ -85,6 +121,9 @@ func LoadBundle(dir string) (*Bundle, error) {
 					Name:       getString(sm, "name"),
 					Publisher:  getString(sm, "publisher"),
 					Repository: getString(sm, "repository"),
+					Title:      getString(sm, "title"),
+					ID:         getString(sm, "id"),
+					License:    getString(sm, "license"),
 				}
 			}
 		}
@@ -125,6 +164,7 @@ func parseTheme(m map[string]interface{}) Theme {
 		BaseTheme: getString(m, "baseTheme"),
 		BaseColor: getString(m, "baseColor"),
 		Colors:    map[string]string{},
+		Interface: parseInterface(getMap(m, "interface")),
 	}
 	if c, ok := m["colors"].(map[string]interface{}); ok {
 		for k, v := range c {
@@ -145,6 +185,34 @@ func parseTheme(m map[string]interface{}) Theme {
 	return t
 }
 
+func parseInterface(m map[string]interface{}) ThemeInterface {
+	window := getMap(m, "window")
+	highlight := getMap(m, "highlight")
+	statusBar := getMap(m, "statusBar")
+	navigation := getMap(m, "navigation")
+	return ThemeInterface{
+		Window: WindowColors{
+			Background: getString(window, "background"),
+			Raised:     getString(window, "raised"),
+			Border:     getString(window, "border"),
+			Text:       getString(window, "text"),
+			MutedText:  getString(window, "mutedText"),
+		},
+		Highlight: HighlightColors{
+			Background: getString(highlight, "background"),
+			Text:       getString(highlight, "text"),
+		},
+		StatusBar: StatusBarColors{
+			Background: getString(statusBar, "background"),
+			Text:       getString(statusBar, "text"),
+		},
+		Navigation: NavigationColors{
+			Folder:    getString(navigation, "folder"),
+			ActiveTab: getString(navigation, "activeTab"),
+		},
+	}
+}
+
 func parseRule(m map[string]interface{}) Rule {
 	r := Rule{
 		Name:      getString(m, "name"),
@@ -160,6 +228,12 @@ func parseRule(m map[string]interface{}) Rule {
 		}
 	}
 	return r
+}
+
+// Returns nil, which reads as an empty map, when the section is missing.
+func getMap(m map[string]interface{}, key string) map[string]interface{} {
+	section, _ := m[key].(map[string]interface{})
+	return section
 }
 
 func getString(m map[string]interface{}, key string) string {
@@ -181,6 +255,15 @@ func getBool(m map[string]interface{}, key string) bool {
 		return strings.EqualFold(val, "true") || strings.EqualFold(val, "yes")
 	}
 	return false
+}
+
+// The name shared by every variant of a theme.
+func title(b *Bundle) string {
+	if b.Settings.Title != "" {
+		return b.Settings.Title
+	}
+	base := filepath.Base(strings.TrimRight(b.Path, "/\\"))
+	return strings.TrimSuffix(base, filepath.Ext(base))
 }
 
 func Check(b *Bundle) error {

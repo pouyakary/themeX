@@ -22,8 +22,9 @@ editor actually wants.
 This is the **second-generation** implementation. The original was a Node /
 TypeScript project. This one is a **single static Go binary** with **zero
 runtime dependencies** and **zero build dependencies** (just the Go standard
-library). It currently targets **Visual Studio Code**; the original plugin
-("adaptor") architecture was removed in favor of one well-tested builder.
+library). It targets **Visual Studio Code**, **Obsidian** and **KDE Plasma**;
+the original plugin ("adaptor") architecture was removed in favor of one builder
+per target.
 
 ## How to get it
 
@@ -42,9 +43,25 @@ That installs `themex` to `/usr/local/bin/themex`. To install elsewhere:
 make install PREFIX=$HOME/.local      # no sudo needed
 ```
 
+### With Nix
+
+From a clone of the repository:
+
+```bash
+nix run . -- my-theme.themex      # build a theme without installing
+nix profile install .             # install themex
+nix develop                       # shell with Go and gopls
+```
+
+Without flakes, use the derivation in `package.nix` directly:
+
+```nix
+pkgs.callPackage ./path/to/themeX/package.nix { }
+```
+
 ### Requirements
 
-- Go ≥ 1.21 (build time only).
+- Go ≥ 1.23.5 (build time only; Nix provides it).
 - Nothing at runtime. The binary is fully static.
 
 ## Creating a theme project
@@ -167,6 +184,20 @@ rules:
 | `selection` | Selection background. |
 | `comment` | Default color for `comment`-scope tokens. |
 
+**`interface`** (optional, per theme)
+
+Colors for the window around the editor, used by the Obsidian and Plasma builders.
+Anything left out falls back to an editor setting or a named color (see
+`src/palette.go`). Those builders also expect `red`, `green`, `blue`, `pink` and
+`orange` in `colors`.
+
+| Category | Keys | Used for |
+|----------|------|----------|
+| `window` | `background`, `raised`, `border`, `text`, `mutedText` | Sidebars, windows, toolbars and titles. |
+| `highlight` | `background`, `text` | Hovered and selected files, ribbon icons (Obsidian). |
+| `statusBar` | `background`, `text` | Status bar (Obsidian). |
+| `navigation` | `folder`, `activeTab` | Folder names and the active tab (Obsidian). |
+
 **Each entry in `rules`**
 
 | Field | Type | Description |
@@ -183,17 +214,19 @@ At least one of `scope` or `scopes` must be present on every rule.
 
 ## `project.yml`
 
-Optional. Supplies the metadata VS Code uses for the **extension** wrapper
-around your theme.
+Optional. Supplies the metadata wrapped around your theme: the VS Code
+**extension** manifest, and the names used by Obsidian and Plasma.
 
 ```yaml
 name: my-theme                          # extension id (defaults to folder name)
 publisher: your-publisher-id            # VS Code marketplace publisher
 repository: https://github.com/you/my-theme
+title: My Theme                         # Obsidian and Plasma name (defaults to folder name)
+id: org.example.mytheme                 # Plasma global theme id prefix
+license: GPL-3.0-or-later               # recorded in Obsidian and Plasma output
 ```
 
-Only used when generating `package.json`. Skip the file entirely if you just
-want the raw `.json` theme files.
+Skip the file entirely if the defaults are fine.
 
 ## Colors
 
@@ -228,10 +261,19 @@ Both do the same thing. Output goes to a `builds/` directory **next to** the
 ```
 my-theme.themex/          ← your project
 builds/
-└── vscode/               ← generated
-    ├── mydarktheme-color-theme.json
-    ├── mylighttheme-color-theme.json
-    └── package.json      ← only if project.yml is present
+├── vscode/               ← generated
+│   ├── mydarktheme-color-theme.json
+│   ├── mylighttheme-color-theme.json
+│   └── package.json
+├── obsidian/             ← copy the folders inside into <vault>/.obsidian/themes/
+│   ├── My Theme/         ← first light and first dark theme
+│   │   ├── manifest.json
+│   │   └── theme.css
+│   └── My Theme 2/       ← second light and second dark theme, and so on
+└── plasma/               ← copy into ~/.local/share/
+    ├── color-schemes/    ← one per theme
+    ├── desktoptheme/     ← Plasma styles, for ~/.local/share/plasma/
+    └── look-and-feel/    ← global themes, for ~/.local/share/plasma/
 ```
 
 `builds/vscode/` is a valid VS Code extension folder. You can either:
@@ -239,6 +281,21 @@ builds/
 - Point `--extensionDevelopmentPath` at it while developing, or
 - Package it with [`vsce`](https://github.com/microsoft/vscode-vsce)
   (`cd builds/vscode && vsce package`) and install the resulting `.vsix`.
+
+An Obsidian theme holds at most one light and one dark variant, so themes are
+paired in the order they appear in `theme.yml`. A theme without a partner gets a
+folder of its own. Code blocks in Obsidian take their colors from `rules`, or
+from the named colors where no rule matches.
+
+VS Code's own documentation covers the format of the generated files:
+
+- [Color Theme](https://code.visualstudio.com/api/extension-guides/color-theme):
+  how color themes are structured and packaged.
+- [Theme Color](https://code.visualstudio.com/api/references/theme-color):
+  every editor and window color ID. themeX currently sets only editor area
+  colors (background, text, cursor, whitespace, current line and selection).
+- [Syntax Highlight Guide](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide):
+  the TextMate scopes matched by `scope` and `scopes`.
 
 ## Validating
 
@@ -282,7 +339,10 @@ themeX/
 │   ├── yaml.go     # tiny YAML parser (stdlib only)
 │   ├── theme.go    # data model, loader, validator
 │   ├── colors.go   # hex / .named color resolution
-│   └── vscode.go   # VS Code theme + extension generator
+│   ├── vscode.go   # VS Code theme + extension generator
+│   ├── palette.go  # interface colors and color conversion
+│   ├── obsidian.go # Obsidian theme generator
+│   └── plasma.go   # Plasma color scheme, Plasma style + global theme
 └── dist/           # build output (gitignored)
 ```
 
@@ -291,7 +351,7 @@ themeX/
 If you used themeX before, the important differences are:
 
 - **Go instead of Node / TypeScript.** No `npm install`, no `tsc`.
-- **No adaptor plugin system.** Only the VS Code builder ships.
+- **No adaptor plugin system.** The builders are compiled in.
 - **No `themex init`.** Create the folder yourself.
 - **Real VS Code output.** The original shipped a `vscode.adaptorX` that was
   a stub; this one produces complete `*-color-theme.json` files plus a

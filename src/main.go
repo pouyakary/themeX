@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -53,9 +54,11 @@ func build(dir string) int {
 		return 1
 	}
 
-	if err := GenerateVSCode(bundle); err != nil {
-		report(fmt.Sprintf("build failed: %v", err))
-		return 1
+	for _, generate := range []func(*Bundle) error{GenerateVSCode, GenerateObsidian, GeneratePlasma} {
+		if err := generate(bundle); err != nil {
+			report(fmt.Sprintf("build failed: %v", err))
+			return 1
+		}
 	}
 	return 0
 }
@@ -94,6 +97,21 @@ func findBundleIn(dir string) string {
 		}
 	}
 	return ""
+}
+
+func writeJSON(path string, v interface{}) error {
+	data, err := json.MarshalIndent(v, "", "    ")
+	if err != nil {
+		return fmt.Errorf("marshaling %s: %w", filepath.Base(path), err)
+	}
+	return writeFile(path, data)
+}
+
+func writeFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
 }
 
 func report(msg string) {
