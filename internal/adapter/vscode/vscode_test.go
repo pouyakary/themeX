@@ -62,14 +62,14 @@ func TestOverlay(t *testing.T) {
 		t.Errorf("contribution: %+v", got)
 	}
 
-	if len(result.Warnings) != 1 || !strings.HasSuffix(result.Warnings[0], ":\nerrorLens: errorBackground") {
+	if len(result.Warnings) != 1 || !strings.HasSuffix(result.Warnings[0], ": errorLens.errorBackground") {
 		t.Errorf("warnings: %q", result.Warnings)
 	}
 }
 
 func TestGroupKeys(t *testing.T) {
-	got := groupKeys([]string{"foreground", "foreground.a", "git.blame.text", "git.closed", "issues.open"})
-	want := []string{"foreground", "foreground: a", "git: blame.text, closed", "issues: open"}
+	got := groupKeys([]string{"foreground", "git.blame.text", "git.closed", "gitLens.a", "issues.open"})
+	want := []string{"foreground", "git.*\u00a0(2)", "gitLens.a", "issues.open"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}

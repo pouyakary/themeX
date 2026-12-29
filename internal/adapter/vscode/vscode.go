@@ -131,10 +131,12 @@ func (Adapter) Build(t *adapter.Theme) (adapter.Result, error) {
 		})
 	}
 
+	// Extensions can define colors under any name, so an unknown key is not an error:
+	// https://code.visualstudio.com/api/references/contribution-points#contributes.colors
 	if len(unknown) > 0 {
 		result.Warnings = append(result.Warnings, fmt.Sprintf(
-			"VS Code %s does not know these color keys. This is fine if they come from an extension:\n%s",
-			knownColorsVersion, strings.Join(groupKeys(slices.Sorted(maps.Keys(unknown))), "\n")))
+			"color keys not in the list of VS Code %s, which is fine if an extension defines them: %s",
+			knownColorsVersion, strings.Join(groupKeys(slices.Sorted(maps.Keys(unknown))), ", ")))
 	}
 
 	manifest, err := o.Manifest(buildManifest(t, contributions))
@@ -144,25 +146,25 @@ func (Adapter) Build(t *adapter.Theme) (adapter.Result, error) {
 	return result, result.AddJSON("package.json", manifest)
 }
 
-// groupKeys puts sorted color keys with the same prefix on one line, such as
-// "git: added, removed" for git.added and git.removed.
+// groupKeys shortens sorted color keys. Those with the same prefix become one
+// entry with their number, such as "git.* (2)" for git.added and git.removed.
 func groupKeys(keys []string) []string {
-	var lines []string
-	last := ""
-	for _, key := range keys {
-		prefix, name, found := strings.Cut(key, ".")
-		switch {
-		case !found:
-			lines = append(lines, key)
-			prefix = "" // it has no group for the next key to join
-		case prefix == last:
-			lines[len(lines)-1] += ", " + name
-		default:
-			lines = append(lines, prefix+": "+name)
+	var groups []string
+	for i := 0; i < len(keys); {
+		prefix, _, found := strings.Cut(keys[i], ".")
+		n := 1
+		for found && i+n < len(keys) && strings.HasPrefix(keys[i+n], prefix+".") {
+			n++
 		}
-		last = prefix
+		if n == 1 {
+			groups = append(groups, keys[i])
+		} else {
+			// A no-break space keeps the number on the same line.
+			groups = append(groups, fmt.Sprintf("%s.*\u00a0(%d)", prefix, n))
+		}
+		i += n
 	}
-	return lines
+	return groups
 }
 
 func text(o adapter.Overlay, variant, key string) (string, error) {
