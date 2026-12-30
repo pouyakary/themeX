@@ -1,0 +1,95 @@
+# Covers what the builders treat differently: an unpaired variant, missing
+# optional settings and colors, and a rule that has to be skipped.
+version: 1.2.3
+author: Sample Author
+description: Sample theme
+colorSpaceName: sRGB
+title: Sample
+license: MIT
+publisher: overridden-by-project
+
+themes:
+  - name: Sample - Light
+    uuid: 00000000-0000-0000-0000-000000000001
+    baseColor: light
+    colors:
+      red: d32f2f
+      green: "#388E3C"
+      blue: 1976D2
+      pink: 8E24AA
+      orange: B26A00
+      comment: 8A8F98
+    settings:
+      background: "#ffffff"
+      foreground: 202020
+      caret: .blue
+      invisibles: e0e0e0
+      lineHighlight: f5f5f5
+      selection: add6ff80
+      comment: .comment
+    interface:
+      window:
+        background: ECEFF4
+        raised: F8F9FB
+        border: D8DEE9
+        text: 4C566A
+        mutedText: 9099A8
+      highlight:
+        background: DCE8F7
+        text: .blue
+      statusBar:
+        background: 2E6F57
+        text: D9F2E6
+      navigation:
+        folder: .orange
+        activeTab: .green
+
+  - name: Sample - Dark
+    uuid: 00000000-0000-0000-0000-000000000002
+    style: dark
+    colors:
+      red: E06C75
+      green: 98C379
+      blue: 6CB6FF
+      pink: C678DD
+      orange: D19A66
+      comment: "777777"
+    settings:
+      background: 1E2127
+      foreground: "808080"
+      caret: 528BFF
+      invisibles: 3B4048
+      lineHighlight: 2C313A
+      selection: 3E4451
+      comment: .comment
+
+  - name: Sample - Bare Dark
+    baseColor: dark
+    colors:
+      blue: 61AFEF
+    settings:
+      background: "#000000"
+      foreground: .missing
+
+rules:
+  - name: Keywords
+    scope: keyword
+    color: .pink
+    bold: true
+  - name: Keyword operators
+    scope: keyword.operator, keyword.other
+    color: .orange
+  - name: Strings
+    scopes:
+      - string
+      - string.quoted
+    color: .green
+    italic: true
+    underline: yes
+  - name: Functions
+    scope: entity.name.function
+    color: "#0087AF"
+  - name: No scope
+    color: .red
+  - name: No color
+    scope: invalid

@@ -20,3 +20,8 @@ coverage.html
 
 # Built VSCode extensions
 *.vsix
+
+# Nix build output
+/result
+/result-*
+.direnv

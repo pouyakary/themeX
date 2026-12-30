@@ -1,0 +1,294 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "themeX overlays/<target>.yml",
+  "$comment": "One schema for every target, so it accepts keys that only some of them support. themex test checks those.",
+  "type": "object",
+  "required": [
+    "schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "The format of this file.",
+      "const": "themex/overlay/v1"
+    },
+    "version": {
+      "$ref": "theme.v1.json#/properties/version"
+    },
+    "author": {
+      "$ref": "theme.v1.json#/properties/author"
+    },
+    "description": {
+      "$ref": "theme.v1.json#/properties/description"
+    },
+    "colorSpaceName": {
+      "$ref": "theme.v1.json#/properties/colorSpaceName"
+    },
+    "name": {
+      "$ref": "theme.v1.json#/properties/name"
+    },
+    "publisher": {
+      "$ref": "theme.v1.json#/properties/publisher"
+    },
+    "repository": {
+      "$ref": "theme.v1.json#/properties/repository"
+    },
+    "title": {
+      "$ref": "theme.v1.json#/properties/title"
+    },
+    "id": {
+      "$ref": "theme.v1.json#/properties/id"
+    },
+    "license": {
+      "$ref": "theme.v1.json#/properties/license"
+    },
+    "themes": {
+      "description": "Changes to single variants.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/theme"
+      }
+    },
+    "rules": {
+      "description": "Rules to add after the ones in theme.yml.",
+      "$ref": "theme.v1.json#/definitions/rules"
+    },
+    "native": {
+      "$ref": "#/definitions/native"
+    },
+    "manifest": {
+      "description": "Merged into the generated package.json (VS Code) or manifest.json (Obsidian). Plasma does not support it.",
+      "type": "object"
+    },
+    "vscode": {
+      "description": "Window colors by role. For overlays/vscode.yml only.",
+      "type": "object",
+      "required": [
+        "schema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "themex/vscode/v1"
+        },
+        "roles": {
+          "$ref": "#/definitions/roles"
+        },
+        "themes": {
+          "description": "Roles of single variants.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The name of a variant in theme.yml.",
+                "$ref": "theme.v1.json#/definitions/text"
+              },
+              "roles": {
+                "$ref": "#/definitions/roles"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "theme": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The name of a variant in theme.yml.",
+          "$ref": "theme.v1.json#/definitions/text"
+        },
+        "uuid": {
+          "$ref": "theme.v1.json#/definitions/uuid"
+        },
+        "baseColor": {
+          "$ref": "theme.v1.json#/definitions/mode"
+        },
+        "style": {
+          "$ref": "theme.v1.json#/definitions/mode"
+        },
+        "colors": {
+          "$ref": "theme.v1.json#/definitions/colors"
+        },
+        "settings": {
+          "$ref": "theme.v1.json#/definitions/settings"
+        },
+        "interface": {
+          "$ref": "theme.v1.json#/definitions/interface"
+        },
+        "id": {
+          "description": "VS Code only. It remembers the selected theme by this, which defaults to the uuid.",
+          "type": "string"
+        },
+        "label": {
+          "description": "VS Code only. The name in the theme picker.",
+          "type": "string"
+        },
+        "native": {
+          "$ref": "#/definitions/native"
+        }
+      }
+    },
+    "native": {
+      "description": "Colors by the target's own keys: color IDs (VS Code), CSS variables (Obsidian) or Group/Key (Plasma).",
+      "type": "object",
+      "additionalProperties": {
+        "description": "A hex color or the .name of one. For VS Code also default, which leaves the color to it.",
+        "anyOf": [
+          {
+            "$ref": "theme.v1.json#/definitions/color"
+          },
+          {
+            "const": "default"
+          }
+        ]
+      }
+    },
+    "roles": {
+      "description": "Groups of VS Code window colors.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "description": "Focus, links, progress and the active activity bar item.",
+          "$ref": "theme.v1.json#/definitions/color"
+        },
+        "error": {
+          "description": "Problems and deleted lines.",
+          "$ref": "theme.v1.json#/definitions/color"
+        },
+        "warning": {
+          "description": "Warnings.",
+          "$ref": "theme.v1.json#/definitions/color"
+        },
+        "info": {
+          "description": "Information and modified lines.",
+          "$ref": "theme.v1.json#/definitions/color"
+        },
+        "success": {
+          "description": "Added lines.",
+          "$ref": "theme.v1.json#/definitions/color"
+        },
+        "sidebar": {
+          "description": "Side bar, activity bar, title bar and inactive tabs.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "header": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "mutedText": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "border": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "widget": {
+          "description": "Inputs, dropdowns, menus and editor widgets.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "border": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "statusBar": {
+          "description": "Status bar.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "listActive": {
+          "description": "Hovered and selected list items.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "tabActive": {
+          "description": "Active tab.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "button": {
+          "description": "Buttons and badges.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        },
+        "panel": {
+          "description": "Panel and terminal.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "$ref": "theme.v1.json#/definitions/color"
+            },
+            "text": {
+              "$ref": "theme.v1.json#/definitions/color"
+            }
+          }
+        }
+      },
+      "patternProperties": {
+        "^(sidebar\\.(background|header|text|mutedText|border)|widget\\.(background|text|border)|statusBar\\.(background|text)|listActive\\.(background|text)|tabActive\\.(background|text)|button\\.(background|text)|panel\\.(background|text))$": {
+          "$ref": "theme.v1.json#/definitions/color"
+        }
+      }
+    }
+  }
+}

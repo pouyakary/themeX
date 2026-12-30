@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/KhashayarDanesh/themeX/master/schemas/theme.v1.json
+
+schema: themex/theme/v1
+version: 0.1.0
+title: '{{.Title}}'
+author: Your Name
+description: A color theme
+# publisher: your-publisher-id    # to publish the VS Code extension
+
+themes:
+  - name: '{{.Title}} Dark'
+    uuid: {{.DarkID}}
+    baseColor: dark
+    colors:
+      red: "#F07178"
+      orange: "#E5A06B"
+      green: "#98C379"
+      blue: "#61AFEF"
+      pink: "#D38AEA"
+      comment: "#8B93A1"
+    settings:
+      background: "#1E2127"
+      foreground: "#D4D7DD"
+      caret: .blue
+      invisibles: "#3B4048"
+      lineHighlight: "#262A32"
+      selection: "#364B66"
+      comment: .comment
+
+  - name: '{{.Title}} Light'
+    uuid: {{.LightID}}
+    baseColor: light
+    colors:
+      red: "#C4314B"
+      orange: "#A05A00"
+      green: "#2F7D32"
+      blue: "#1F6FBF"
+      pink: "#A6399B"
+      comment: "#69707D"
+    settings:
+      background: "#FAFAFA"
+      foreground: "#2B2E35"
+      caret: .blue
+      invisibles: "#D5D8DE"
+      lineHighlight: "#F0F1F4"
+      selection: "#C9DEF5"
+      comment: .comment
+
+# Shared by both variants: .blue is the blue of the one being built.
+rules:
+  - name: Keywords
+    scopes:
+      - keyword
+      - storage
+    color: .pink
+  - name: Strings
+    scope: string
+    color: .green
+  - name: Constants
+    scope: constant
+    color: .orange
+  - name: Functions
+    scope: entity.name.function
+    color: .blue
+  - name: Tags
+    scope: entity.name.tag
+    color: .red
